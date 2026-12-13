@@ -858,9 +858,46 @@ def solve(inp: str, current: str = "SHOVEL") -> tuple[int, int]:
     return recurse(current)
 
 
+def solve_p2(inp: str, current: str = "X") -> tuple[int, int]:
+    coords: dict[str, tuple[int, int] | str] = {}
+    for line in inp.strip().splitlines():
+        elems = line.split()
+        if elems[2] == "at":
+            x, y = elems[-1].split(",")
+            coords[elems[0]] = int(x), int(y)
+        elif "between" in elems:
+            coords[elems[0]] = " ".join(elems[2:])
+        else:
+            coords[elems[0]] = " ".join(elems[2:])
+            tup_x, tup_y = map(int, elems[2].split(","))
+            rev_x, rev_y = (-tup_x, -tup_y)
+            coords[elems[-1]] = " ".join(
+                [f"({rev_x},{rev_y})"] + elems[3:-1] + [elems[0]]
+            )
+    print(coords)
+
+    assert current in coords
+
+    def recurse(current) -> tuple[int, int]:
+        assert current in coords, f"{current=} not in coords"
+        if isinstance(coords[current], tuple):
+            return coords[current]
+        s = coords[current].split()
+        if "between" in coords[current]:
+            a, b = s[1], s[3]
+            a_x, a_y, b_x, b_y = recurse(a) + recurse(b)
+            return ((a_x + b_x) // 2, (a_y + b_y) // 2)
+        delta_x, delta_y = map(int, s[0].split(","))
+        from_x, from_y = recurse(s[-1])
+        return from_x + delta_x, from_y + delta_y
+
+    return recurse(current)
+
+
 if __name__ == "__main__":
     # assert (ans := solve(SIMPLE_INP)) == (8, -5), ans
     # assert (ans := solve(SIMPLE_INP_2)) == (1, 1), ans
     # assert (ans := solve(EXAMPLE_INP)) == (10185, 13797), ans
     # print(solve(INP))
-    print(solve(INP, current="X"))
+    solve_p2(SIMPLE_INP)
+    # print(solve_p2(INP, current="X"))
