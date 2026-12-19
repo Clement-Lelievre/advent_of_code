@@ -164,22 +164,91 @@ acc = 2661 - acc
 acc = acc + 600
 """
 
+TINY_INPUT = """acc = acc + 48 if acc < 460"""
+TINY_INPUT_2 = """acc = 100 - acc"""
+TINY_INPUT_3 = """acc = 100 - acc if acc > 50"""
+TINY_INPUT_4 = """acc = acc + 3"""
+TWO_OPS_INPUT = """acc = acc + 3
+acc = 1 - acc if acc > 0"""
+TWO_OPS_INPUT_TWO_IFS = """acc = acc + 3 if acc > 2
+acc = 1 - acc if acc > 0"""
 
-def solve(inp: str, acc: int = 2026) -> int:
+
+def solve(inp: str, input_value: int = 2026) -> int:
     ops = ";".join(
         line if "if" not in line else line + " else acc"
         for line in inp.strip().splitlines()
     )
     acc_dict = {
-        "acc": 2026
+        "acc": input_value
     }  # passed so as to extract the value, as exec() returns None
     # I could get away with just adding a print() statement too, but that would not allow asserting the value is right on the example input
     exec(ops, globals=acc_dict)
     ans = acc_dict["acc"]
-    print(ans)
+    # print(ans)
     return ans
+
+
+def find_targets(op: str, target: int) -> list[int]:
+    if "if" not in op:
+        if "- acc" in op:
+            return [int(op.split()[2]) - target]
+        return [target - int(op.split()[4])]
+    sign, comp = op.split()[-4], int(op.split()[-3])
+    unconstrained = find_targets(op=op[: op.index("if")], target=target)[0]
+    target_cond = target < comp if sign == "<" else target > comp
+    first_sol = ([target], [])[target_cond]  # fancy syntax, using boolean indexing
+    other_sol = (
+        [unconstrained]
+        if (unconstrained < comp if sign == "<" else unconstrained > comp)
+        else []
+    )
+    return first_sol + other_sol
+
+
+def solve_p2(inp: str, target: int = 2026) -> int:
+    ops = [
+        line if "if" not in line else line + " else acc"
+        for line in inp.strip().splitlines()
+    ]
+    # print(ops)
+    solutions = set()
+
+    def recurse(ops: list[str], target: int = target) -> None:
+        if not ops:
+            solutions.add(target)
+            return
+        targets = find_targets(ops[0], target)
+        for t in targets:
+            recurse(ops[1:], target=t)
+
+    recurse(ops[::-1])
+
+    print(len(solutions))
+    return len(solutions)
 
 
 if __name__ == "__main__":
     assert solve(EXAMPLE_INPUT) == 3545
     solve(INPUT)
+    assert find_targets(op=TINY_INPUT_4, target=2026) == [2023]
+    assert find_targets(op=TINY_INPUT_2, target=2026) == [-1926]
+    assert (ans := set(find_targets(op=TINY_INPUT + " else acc", target=500))) == {
+        452,
+        500,
+    }, ans
+    assert solve_p2(TINY_INPUT, target=500) == 2  # {452, 500}
+    assert solve_p2(TINY_INPUT_2, target=300) == 1  # {-200}
+    assert solve_p2(TINY_INPUT_3, target=0) == 2  # {0, 100}
+    assert solve_p2(TINY_INPUT_4, target=2026) == 1  # {2023}
+    assert solve_p2(TWO_OPS_INPUT, target=0) == 2
+    assert find_targets(TINY_INPUT + " else acc", target=508) == [508]
+    assert (a := find_targets("acc = acc + 48 if acc < 460 else acc", target=400)) == [
+        352
+    ], a
+    assert solve_p2(TWO_OPS_INPUT_TWO_IFS, target=0) == 2
+    assert solve_p2(EXAMPLE_INPUT, target=2026) == 40
+    print("actual input")
+    solve_p2(
+        INPUT
+    )  # doesn't scale, I should use ranges instead of getting all the actual values

@@ -221,6 +221,9 @@ def solve(inp: str) -> int:
     return ans
 
 
+# so after checking, there as no scaling issue, but I could have
+# done with less loops by not having to iterate over the shelters if I wanted to
+
 if __name__ == "__main__":
     assert solve(FIRST_REGION) == 28
     assert solve(EXAMPLE_INPUT) == 48384
